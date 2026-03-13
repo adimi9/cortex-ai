@@ -1,0 +1,111 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import type { Pdf, ScrollPosition } from "@/db/schema";
+import { getRouter } from "@/router";
+import { getPdfFn, updatePdfFn } from "@/server/pdf";
+import { getFileDataFn } from "@/server/storage";
+
+export const usePdf = ({ pdfId }: { pdfId: string }) => {
+  const getPdf = useServerFn(getPdfFn);
+
+  return useQuery({
+    queryKey: ["pdf", pdfId],
+    queryFn: () => getPdf({ data: { id: pdfId } }),
+    retry: 0,
+    enabled: !!pdfId,
+    throwOnError: true,
+  });
+};
+
+export const useUpdatePdf = () => {
+  const queryClient = useQueryClient();
+  const updatePdf = useServerFn(updatePdfFn);
+
+  return useMutation({
+    mutationFn: async ({
+      pdfId,
+      pageCount,
+      scroll,
+      zoom,
+    }: {
+      pdfId: string;
+      pageCount?: number;
+      scroll?: ScrollPosition;
+      zoom?: number;
+    }) => {
+      const updatedPdf = {
+        id: pdfId,
+        pageCount,
+        scroll,
+        zoom,
+      } as Pdf;
+      return await updatePdf({ data: updatedPdf });
+    },
+    onSuccess: (updatedFields, { pdfId }) => {
+      queryClient.setQueryData<Pdf | null>(["pdf", pdfId], (oldData) => {
+        if (!oldData) return null;
+        return {
+          ...oldData,
+          ...updatedFields,
+        };
+      });
+    },
+  });
+};
+
+export const useDownloadPdf = () => {
+  const getFileData = useServerFn(getFileDataFn);
+
+  return useMutation({
+    mutationFn: async ({
+      pdfId,
+      filename,
+    }: {
+      pdfId: string;
+      filename: string;
+    }) => {
+      filename = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
+
+      const response = await getFileData({
+        data: { type: "pdfs", fileId: pdfId },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to download PDF");
+      }
+
+      const blob = await response.blob();
+      const downloadUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(downloadUrl);
+    },
+  });
+};
+
+export const useNavigatePdf = () => {
+  const navigatePdf = async ({
+    pdfId,
+    page,
+  }: {
+    pdfId: string;
+    page?: number;
+  }) => {
+    getRouter().navigate({
+      to: "/viewer",
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        fid: pdfId,
+        page,
+        type: "pdf" as const,
+        fo: true,
+      }),
+    });
+  };
+
+  return { navigatePdf };
+};

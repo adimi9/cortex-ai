@@ -1,0 +1,29 @@
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+
+export function HeroSection() {
+  return (
+    <section className="font-ebg py-16 px-4 max-w-5xl mx-auto">
+      <div className="text-center">
+        <h1 className="text-4xl md:text-5xl lg:text-6xl">
+          Read, Write, and Organize Notes
+        </h1>
+        <p className="mt-4 text-muted-foreground text-xl sm:text-2xl">
+          The all-in-one AI note taking workspace
+        </p>
+
+        <Link to="/viewer" className="p-0">
+          <Button className="text-lg rounded-md bg-blue-500 px-8 py-5 font-medium text-white hover:bg-blue-600 mt-6">
+            Get Started
+          </Button>
+        </Link>
+      </div>
+
+      <img
+        src="/demo.jpg"
+        alt="Cortex Demo"
+        className="rounded-xl shadow-2xl w-full max-w-5xl mx-auto mt-8"
+      />
+    </section>
+  );
+}
